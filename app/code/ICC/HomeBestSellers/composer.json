@@ -1,0 +1,25 @@
+{
+    "name": "icc/module-home-best-sellers",
+    "description": "Home Page Best Sellers Carousel - shows up to six best-selling products in a carousel on the storefront home page.",
+    "type": "magento2-module",
+    "license": [
+        "proprietary"
+    ],
+    "require": {
+        "php": "~8.2.0||~8.3.0||~8.4.0",
+        "magento/framework": "*",
+        "magento/module-sales": "*",
+        "magento/module-catalog": "*",
+        "magento/module-cms": "*",
+        "magento/module-store": "*",
+        "magento/module-catalog-inventory": "*"
+    },
+    "autoload": {
+        "files": [
+            "registration.php"
+        ],
+        "psr-4": {
+            "ICC\\HomeBestSellers\\": ""
+        }
+    }
+}
