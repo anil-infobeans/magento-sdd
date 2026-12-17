@@ -1,0 +1,45 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Copyright © ICC. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+
+    <!-- BSC-001..004b: ranked candidate buffer (max 30 rows per store view), rebuilt daily -->
+    <table name="icc_home_bestseller" resource="default" engine="innodb"
+           comment="Home Best Sellers - Ranking Snapshot">
+        <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" identity="true"
+                comment="Entity ID"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false"
+                comment="Store View ID"/>
+        <column xsi:type="int" name="product_id" unsigned="true" nullable="false"
+                comment="Product ID (parent product for configurable products)"/>
+        <column xsi:type="smallint" name="rank_position" unsigned="true" nullable="false"
+                comment="1-based position within the store view"/>
+        <column xsi:type="int" name="units" unsigned="true" nullable="false"
+                comment="Net units sold (invoiced minus credited), always greater than 0"/>
+        <column xsi:type="varchar" name="source" nullable="false" length="16"
+                comment="RECENT (30-day window) or ALL_TIME (top-up)"/>
+        <column xsi:type="timestamp" name="last_sold_at" nullable="false" default="CURRENT_TIMESTAMP"
+                comment="Most recent invoice date, used for tie-breaking"/>
+        <column xsi:type="timestamp" name="built_at" nullable="false" default="CURRENT_TIMESTAMP"
+                comment="Snapshot build time"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="entity_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="ICC_HOME_BESTSELLER_STORE_ID_STORE_STORE_ID"
+                    table="icc_home_bestseller" column="store_id"
+                    referenceTable="store" referenceColumn="store_id" onDelete="CASCADE"/>
+        <constraint xsi:type="unique" referenceId="ICC_HOME_BESTSELLER_STORE_ID_PRODUCT_ID">
+            <column name="store_id"/>
+            <column name="product_id"/>
+        </constraint>
+        <constraint xsi:type="unique" referenceId="ICC_HOME_BESTSELLER_STORE_ID_RANK_POSITION">
+            <column name="store_id"/>
+            <column name="rank_position"/>
+        </constraint>
+    </table>
+</schema>

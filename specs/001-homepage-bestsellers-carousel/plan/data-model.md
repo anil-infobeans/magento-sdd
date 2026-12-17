@@ -12,7 +12,7 @@ One row per store view and candidate product. Declared through declarative schem
 |---|---|---|
 | `entity_id` | auto-increment integer, primary key | Surrogate key |
 | `store_id` | smallint unsigned, foreign key to `store.store_id`, cascade on delete | The store view the ranking belongs to |
-| `product_id` | integer unsigned, foreign key to `catalog_product_entity.entity_id`, cascade on delete | Parent product for configurable products |
+| `product_id` | integer unsigned, no foreign key (see note below) | Parent product for configurable products |
 | `rank_position` | smallint unsigned | 1-based position within the store view after ranking; unique with `store_id` |
 | `units` | integer unsigned | Net units used for ranking (see formula below); greater than 0 |
 | `source` | varchar (`RECENT` or `ALL_TIME`) | `RECENT` if ranked from the 30-day window, `ALL_TIME` if added by the top-up |
@@ -24,6 +24,8 @@ One row per store view and candidate product. Declared through declarative schem
 - Unique on (`store_id`, `product_id`): a product appears at most once per store view (BSC-002 "without duplicating any product").
 - Unique on (`store_id`, `rank_position`); this unique index also serves the read path (ordered by position within a store view), so no separate index is added.
 - At most 30 rows per store view (candidate buffer, see [research.md](./research.md) R2).
+
+**Why `product_id` has no foreign key**: this installation is Adobe Commerce, where `catalog_product_entity` is keyed by `row_id` (staging) and `entity_id` is only an index, so a foreign key on `entity_id` is not possible. The same schema must also work on Magento Open Source, so no product foreign key is declared. Rows for deleted products are harmless: they are filtered out by the read-time eligibility check and removed at the next rebuild.
 
 **Net units formula** (R3):
 

@@ -1,0 +1,20 @@
+{
+    "icc_home_bestseller": {
+        "column": {
+            "entity_id": true,
+            "store_id": true,
+            "product_id": true,
+            "rank_position": true,
+            "units": true,
+            "source": true,
+            "last_sold_at": true,
+            "built_at": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "ICC_HOME_BESTSELLER_STORE_ID_STORE_STORE_ID": true,
+            "ICC_HOME_BESTSELLER_STORE_ID_PRODUCT_ID": true,
+            "ICC_HOME_BESTSELLER_STORE_ID_RANK_POSITION": true
+        }
+    }
+}
