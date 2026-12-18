@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Copyright © ICC. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <preference for="ICC\HomeBestSellers\Api\BestSellerProviderInterface" type="ICC\HomeBestSellers\Model\BestSellerProvider"/>
+    <type name="Magento\Framework\Console\CommandListInterface">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="icc_home_bestsellers_rebuild" xsi:type="object">ICC\HomeBestSellers\Console\Command\RebuildCommand</item>
+            </argument>
+        </arguments>
+    </type>
+</config>

@@ -1,0 +1,50 @@
+<?php
+/**
+ * Copyright © ICC. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+declare(strict_types=1);
+
+use ICC\HomeBestSellers\Block\BestSellers;
+use Magento\Framework\Escaper;
+
+/**
+ * @var BestSellers $block
+ * @var Escaper $escaper
+ */
+$cards = $block->getCards();
+$total = count($cards);
+$headingId = 'icc-bestsellers-title';
+?>
+<section class="icc-bestsellers"
+         aria-roledescription="carousel"
+         aria-labelledby="<?= $escaper->escapeHtmlAttr($headingId) ?>">
+    <h2 class="icc-bestsellers__title" id="<?= $escaper->escapeHtmlAttr($headingId) ?>">
+        <?= $escaper->escapeHtml(__('Best Sellers')) ?>
+    </h2>
+    <div class="icc-bestsellers__viewport">
+        <ul class="icc-bestsellers__track">
+            <?php foreach ($cards as $index => $card): ?>
+                <li class="icc-bestsellers__slide"
+                    role="group"
+                    aria-roledescription="slide"
+                    aria-label="<?= $escaper->escapeHtmlAttr(__('%1 of %2', $index + 1, $total)) ?>">
+                    <a class="icc-bestsellers__image-link"
+                       href="<?= $escaper->escapeUrl($card['url']) ?>"
+                       tabindex="-1"
+                       aria-hidden="true">
+                        <?= /* @noEscape */ $card['image_html'] ?>
+                    </a>
+                    <a class="icc-bestsellers__name"
+                       href="<?= $escaper->escapeUrl($card['url']) ?>">
+                        <?= $escaper->escapeHtml($card['name']) ?>
+                    </a>
+                    <div class="icc-bestsellers__price">
+                        <?= /* @noEscape */ $card['price_html'] ?>
+                    </div>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    </div>
+</section>

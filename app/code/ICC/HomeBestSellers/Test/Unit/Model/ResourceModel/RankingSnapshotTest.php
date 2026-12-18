@@ -153,4 +153,87 @@ class RankingSnapshotTest extends TestCase
         $this->assertSame([], $this->resource->getCandidates(1));
         $this->assertSame(30, RankingSnapshot::MAX_CANDIDATES);
     }
+
+    public function testGetNetUnitsSubtractsCreditMemosAndDropsProductsWithNoNetSales(): void
+    {
+        $select = $this->createSelectMock();
+        $this->connection->method('select')->willReturn($select);
+        $this->connection->expects($this->exactly(2))->method('fetchAssoc')->willReturnOnConsecutiveCalls(
+            [
+                10 => ['product_id' => '10', 'units' => '5.0000', 'last_sold_at' => '2026-12-01 10:00:00'],
+                11 => ['product_id' => '11', 'units' => '3.0000', 'last_sold_at' => '2026-12-02 10:00:00'],
+                12 => ['product_id' => '12', 'units' => '2.0000', 'last_sold_at' => '2026-12-03 10:00:00'],
+            ],
+            [
+                10 => ['product_id' => '10', 'units' => '2.0000', 'last_sold_at' => '2026-12-05 10:00:00'],
+                12 => ['product_id' => '12', 'units' => '2.0000', 'last_sold_at' => '2026-12-06 10:00:00'],
+            ]
+        );
+
+        $this->assertSame(
+            [
+                ['product_id' => 10, 'units' => 3, 'last_sold_at' => '2026-12-01 10:00:00'],
+                ['product_id' => 11, 'units' => 3, 'last_sold_at' => '2026-12-02 10:00:00'],
+            ],
+            $this->resource->getNetUnits(1)
+        );
+    }
+
+    public function testGetNetUnitsRestrictsBothDocumentTypesToTheStoreViewAndTheWindow(): void
+    {
+        $select = $this->createSelectMock();
+        $wheres = [];
+        $select->method('where')->willReturnCallback(
+            function ($condition, $value = null) use (&$wheres, $select) {
+                $wheres[] = [$condition, $value];
+                return $select;
+            }
+        );
+        $this->connection->method('select')->willReturn($select);
+        $this->connection->method('fetchAssoc')->willReturn([]);
+
+        $this->assertSame([], $this->resource->getNetUnits(4, '2026-11-17 00:00:00'));
+
+        // Two queries (invoice items, credit memo items) with identical filters.
+        $this->assertCount(10, $wheres);
+        $this->assertSame(
+            array_slice($wheres, 0, 5),
+            array_slice($wheres, 5, 5)
+        );
+        $this->assertContains(['sales_order.store_id = ?', 4], $wheres);
+        $this->assertContains(['sales_order.state <> ?', 'canceled'], $wheres);
+        $this->assertContains(['order_item.parent_item_id IS NULL', null], $wheres);
+        $this->assertContains(['doc.created_at >= ?', '2026-11-17 00:00:00'], $wheres);
+    }
+
+    public function testGetNetUnitsWithoutALowerBoundDoesNotFilterByDate(): void
+    {
+        $select = $this->createSelectMock();
+        $wheres = [];
+        $select->method('where')->willReturnCallback(
+            function ($condition, $value = null) use (&$wheres, $select) {
+                $wheres[] = $condition;
+                return $select;
+            }
+        );
+        $this->connection->method('select')->willReturn($select);
+        $this->connection->method('fetchAssoc')->willReturn([]);
+
+        $this->resource->getNetUnits(1, null);
+
+        $this->assertNotContains('doc.created_at >= ?', $wheres);
+    }
+
+    /**
+     * @return Select&MockObject
+     */
+    private function createSelectMock(): Select
+    {
+        $select = $this->createMock(Select::class);
+        foreach (['from', 'join', 'columns', 'where', 'group'] as $method) {
+            $select->method($method)->willReturnSelf();
+        }
+
+        return $select;
+    }
 }

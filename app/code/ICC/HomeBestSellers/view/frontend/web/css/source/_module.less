@@ -1,0 +1,89 @@
+// /**
+//  * Copyright © ICC. All rights reserved.
+//  * See COPYING.txt for license details.
+//  */
+
+//
+//  Home page Best Sellers carousel
+//  _____________________________________________
+
+& when (@media-common = true) {
+    .icc-bestsellers {
+        margin: 0 0 @indent__xl;
+
+        &__title {
+            .lib-font-size(@h2__font-size);
+            margin: 0 0 @indent__base;
+        }
+
+        &__viewport {
+            overflow: hidden;
+        }
+
+        // Without JavaScript the track is a native horizontally scrollable row (BSC-020).
+        &__track {
+            .lib-list-reset-styles();
+            display: flex;
+            gap: @indent__base;
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+        }
+
+        &__slide {
+            box-sizing: border-box;
+            flex: 0 0 100%;
+            min-width: 0;
+            scroll-snap-align: start;
+            text-align: center;
+        }
+
+        // Reserve the image box so late-loading images cause no layout shift (BSC-NFR-003).
+        &__image-link {
+            display: block;
+            margin: 0 auto @indent__s;
+            max-width: 240px;
+
+            .product-image-container {
+                display: block;
+                margin: 0 auto;
+            }
+
+            img {
+                height: auto;
+                max-width: 100%;
+            }
+        }
+
+        // Clamp names so slide heights stay equal.
+        &__name {
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+            display: -webkit-box;
+            font-weight: @font-weight__semibold;
+            margin-bottom: @indent__xs;
+            overflow: hidden;
+            word-break: break-word;
+
+            &:focus-visible {
+                outline: 2px solid @link__color;
+                outline-offset: 2px;
+            }
+        }
+
+        &__price {
+            margin-bottom: @indent__s;
+        }
+    }
+}
+
+.media-width(@extremum, @break) when (@extremum = 'min') and (@break = @screen__s) {
+    .icc-bestsellers__slide {
+        flex-basis: ~'calc((100% - @{indent__base}) / 2)';
+    }
+}
+
+.media-width(@extremum, @break) when (@extremum = 'min') and (@break = @screen__l) {
+    .icc-bestsellers__slide {
+        flex-basis: ~'calc((100% - 2 * @{indent__base}) / 3)';
+    }
+}

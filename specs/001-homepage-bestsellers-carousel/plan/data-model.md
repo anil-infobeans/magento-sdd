@@ -38,7 +38,7 @@ units(product, store, window) =
 ```
 
 - Recent window: invoices created in the last 30 days.
-- All-time top-up: same formula with no date bound, used only when fewer than six eligible candidates exist from the recent window, and only for products not already ranked.
+- All-time top-up: same formula with no date bound, for products not already ranked. All-time entries rank after every recent entry and fill the rest of the 30-row candidate buffer. Because eligibility is applied at read time, they reach the carousel only when fewer than six eligible recent candidates exist.
 - Products whose net units are 0 or less are excluded.
 
 **Ordering**: `RECENT` entries first (units descending, `last_sold_at` descending), then `ALL_TIME` entries (same ordering). The product name tie-break is applied at read time (R4).
