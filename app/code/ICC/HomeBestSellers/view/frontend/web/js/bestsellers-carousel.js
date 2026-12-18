@@ -1,0 +1,365 @@
+/**
+ * Copyright © ICC. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+/**
+ * Home page Best Sellers carousel.
+ *
+ * Server markup is a complete list of slides; this widget turns it into a looping carousel. Boundary clones
+ * (the last N slides in front, the first N behind, N = visible count) let the track move one slide per press
+ * in both directions and wrap without a blank state. Clones are hidden from assistive technology and from
+ * the tab order.
+ */
+define([
+    'jquery',
+    'jquery-ui-modules/widget'
+], function ($) {
+    'use strict';
+
+    var CLONE_CLASS = 'icc-bestsellers__slide--clone',
+        ACTIVE_CLASS = 'icc-bestsellers--active',
+        SNAP_CLASS = 'icc-bestsellers__track--snap',
+        TABINDEX_KEY = 'iccTabindex';
+
+    /**
+     * Euclidean modulo that stays non-negative.
+     *
+     * @param {Number} value
+     * @param {Number} base
+     * @return {Number}
+     */
+    function mod(value, base) {
+        return (value % base + base) % base;
+    }
+
+    $.widget('icc.bestsellersCarousel', {
+        options: {
+            interval: 5000,
+            breakpoints: {
+                1024: 3,
+                640: 2,
+                0: 1
+            },
+            settleDelay: 500,
+            selectors: {
+                track: '.icc-bestsellers__track',
+                slide: '.icc-bestsellers__slide',
+                prev: '.icc-bestsellers__prev',
+                next: '.icc-bestsellers__next'
+            }
+        },
+
+        /**
+         * Build state and, when there is something to scroll, the carousel.
+         *
+         * @private
+         */
+        _create: function () {
+            var selectors = this.options.selectors;
+
+            this.$track = this.element.find(selectors.track);
+            this.$prev = this.element.find(selectors.prev);
+            this.$next = this.element.find(selectors.next);
+            this.$slides = this.$track.children(selectors.slide);
+            this.total = this.$slides.length;
+            this.visible = this._visibleCount();
+            this.enabled = false;
+            this.offset = 0;
+            this.settleTimer = null;
+
+            this._build();
+        },
+
+        /**
+         * Number of slides visible at once.
+         *
+         * @return {Number}
+         * @private
+         */
+        _visibleCount: function () {
+            return 3;
+        },
+
+        /**
+         * Create the clones, wire the buttons and show the first slides.
+         *
+         * @private
+         */
+        _build: function () {
+            if (this.total <= this.visible) {
+                this.$prev.add(this.$next).prop('hidden', true);
+
+                return;
+            }
+
+            this._addClones();
+            this.enabled = true;
+            this.offset = this.visible;
+            this.element.addClass(ACTIVE_CLASS);
+            this.$prev.add(this.$next).prop('hidden', false);
+
+            this._on(this.$prev, {
+                click: function () {
+                    this.prev();
+                }
+            });
+            this._on(this.$next, {
+                click: function () {
+                    this.next();
+                }
+            });
+            this._on(this.$track, {
+                transitionend: function (event) {
+                    if (event.target === this.$track[0]) {
+                        this._settle();
+                    }
+                }
+            });
+            this._on(window, {
+                resize: this._render.bind(this, false)
+            });
+
+            this._render(false);
+        },
+
+        /**
+         * Add `visible` clones before and after the real slides.
+         *
+         * @private
+         */
+        _addClones: function () {
+            var count = this.visible,
+                before = this.$slides.slice(this.total - count).clone(),
+                after = this.$slides.slice(0, count).clone();
+
+            before.add(after)
+                .addClass(CLONE_CLASS)
+                .attr('aria-hidden', 'true')
+                .removeAttr('id');
+
+            this.$track.prepend(before).append(after);
+        },
+
+        /**
+         * Move one slide forward, wrapping from the last to the first.
+         *
+         * @return {void}
+         */
+        next: function () {
+            this._step(1);
+        },
+
+        /**
+         * Move one slide back, wrapping from the first to the last.
+         *
+         * @return {void}
+         */
+        prev: function () {
+            this._step(-1);
+        },
+
+        /**
+         * Index (0 based) of the first visible slide among the real slides.
+         *
+         * @return {Number}
+         */
+        getIndex: function () {
+            return this.enabled ? mod(this.offset - this.visible, this.total) : 0;
+        },
+
+        /**
+         * The slide elements currently in view, clones included.
+         *
+         * @return {jQuery}
+         */
+        getVisibleSlides: function () {
+            return this.$track.children().slice(this.offset, this.offset + this.visible);
+        },
+
+        /**
+         * Move by one slide.
+         *
+         * A position still on a clone (an animation that has not settled) is first snapped to the matching
+         * real position without animation, so every press moves exactly one slide and the window never
+         * runs past the clones.
+         *
+         * @param {Number} delta
+         * @private
+         */
+        _step: function (delta) {
+            if (!this.enabled) {
+                return;
+            }
+
+            this._normalize();
+            this.offset += delta;
+            this._render(true);
+            this._scheduleSettle();
+        },
+
+        /**
+         * Bring the position back into the range of real slides.
+         *
+         * @private
+         */
+        _normalize: function () {
+            var first = this.visible,
+                after = this.visible + this.total;
+
+            if (this.offset < first) {
+                this.offset += this.total;
+            } else if (this.offset >= after) {
+                this.offset -= this.total;
+            } else {
+                return;
+            }
+
+            this._render(false);
+        },
+
+        /**
+         * Arm the fallback that settles the position when no transition event fires
+         * (reduced motion, hidden tab, or no transition at all).
+         *
+         * @private
+         */
+        _scheduleSettle: function () {
+            this._clearSettle();
+            this.settleTimer = this._delay(this._settle, this.options.settleDelay);
+        },
+
+        /**
+         * @private
+         */
+        _clearSettle: function () {
+            if (this.settleTimer) {
+                clearTimeout(this.settleTimer);
+                this.settleTimer = null;
+            }
+        },
+
+        /**
+         * Jump from a clone to its real twin once the movement ended.
+         *
+         * @private
+         */
+        _settle: function () {
+            this._clearSettle();
+            this._normalize();
+            this._updateAccessibility();
+        },
+
+        /**
+         * Distance between two neighbouring slides (slide width plus gap).
+         *
+         * @return {Number}
+         * @private
+         */
+        _stepSize: function () {
+            var slides = this.$track.children();
+
+            if (slides.length < 2) {
+                return 0;
+            }
+
+            return slides[1].offsetLeft - slides[0].offsetLeft;
+        },
+
+        /**
+         * Apply the current position to the track.
+         *
+         * @param {Boolean} animate
+         * @private
+         */
+        _render: function (animate) {
+            if (!this.enabled) {
+                return;
+            }
+
+            if (!animate) {
+                this.$track.addClass(SNAP_CLASS);
+            }
+
+            this.$track.css('transform', 'translateX(' + -this.offset * this._stepSize() + 'px)');
+
+            if (!animate) {
+                // Force a reflow so the jump is applied before transitions are switched back on.
+                this.$track[0].offsetWidth; // eslint-disable-line no-unused-expressions
+                this.$track.removeClass(SNAP_CLASS);
+            }
+
+            this._updateAccessibility();
+        },
+
+        /**
+         * Expose only the slides in view to assistive technology and the keyboard.
+         *
+         * @private
+         */
+        _updateAccessibility: function () {
+            var self = this;
+
+            this.$track.children().each(function (position) {
+                var $slide = $(this),
+                    isClone = $slide.hasClass(CLONE_CLASS),
+                    inView = position >= self.offset && position < self.offset + self.visible,
+                    exposed = inView && !isClone;
+
+                if (exposed) {
+                    $slide.removeAttr('aria-hidden');
+                } else {
+                    $slide.attr('aria-hidden', 'true');
+                }
+
+                self._setFocusable($slide, exposed);
+            });
+        },
+
+        /**
+         * Add or remove the slide's links from the tab order, remembering their original tabindex.
+         *
+         * @param {jQuery} $slide
+         * @param {Boolean} focusable
+         * @private
+         */
+        _setFocusable: function ($slide, focusable) {
+            $slide.find('a, button').each(function () {
+                var $element = $(this),
+                    original;
+
+                if ($element.data(TABINDEX_KEY) === undefined) {
+                    original = $element.attr('tabindex');
+                    $element.data(TABINDEX_KEY, original === undefined ? '' : original);
+                }
+
+                original = $element.data(TABINDEX_KEY);
+
+                if (focusable && original === '') {
+                    $element.removeAttr('tabindex');
+                } else if (focusable) {
+                    $element.attr('tabindex', original);
+                } else {
+                    $element.attr('tabindex', '-1');
+                }
+            });
+        },
+
+        /**
+         * Restore the server-rendered markup.
+         *
+         * @private
+         */
+        _destroy: function () {
+            this._clearSettle();
+            this.$track.children('.' + CLONE_CLASS).remove();
+            this.$track.css('transform', '');
+            this.$slides.removeAttr('aria-hidden');
+            this._setFocusable(this.$slides, true);
+            this.element.removeClass(ACTIVE_CLASS);
+            this.$prev.add(this.$next).prop('hidden', true);
+        }
+    });
+
+    return $.icc.bestsellersCarousel;
+});

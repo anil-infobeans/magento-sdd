@@ -19,7 +19,8 @@ $headingId = 'icc-bestsellers-title';
 ?>
 <section class="icc-bestsellers"
          aria-roledescription="carousel"
-         aria-labelledby="<?= $escaper->escapeHtmlAttr($headingId) ?>">
+         aria-labelledby="<?= $escaper->escapeHtmlAttr($headingId) ?>"
+         data-mage-init='{"iccBestsellersCarousel": {}}'>
     <h2 class="icc-bestsellers__title" id="<?= $escaper->escapeHtmlAttr($headingId) ?>">
         <?= $escaper->escapeHtml(__('Best Sellers')) ?>
     </h2>
@@ -47,4 +48,12 @@ $headingId = 'icc-bestsellers-title';
             <?php endforeach; ?>
         </ul>
     </div>
+    <button type="button"
+            class="icc-bestsellers__prev"
+            aria-label="<?= $escaper->escapeHtmlAttr(__('Previous products')) ?>"
+            hidden></button>
+    <button type="button"
+            class="icc-bestsellers__next"
+            aria-label="<?= $escaper->escapeHtmlAttr(__('Next products')) ?>"
+            hidden></button>
 </section>

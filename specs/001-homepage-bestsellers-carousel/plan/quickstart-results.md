@@ -29,3 +29,24 @@ The local web server cannot render the storefront for this user: the Apache virt
 ## Test data cleanup
 
 No data was left behind. Integration-style checks ran in rolled-back transactions. The snapshot table holds the two rows built from live data by the rebuild command.
+
+---
+
+# Quickstart Results: Phase 4 (User Story 2)
+
+## Environment limits
+
+No browser can reach the storefront from this machine (see Phase 3 notes), so scenarios 3 and 4 were checked with the Jasmine spec run in a jsdom harness (Jasmine 5, jQuery 3, the repository's jQuery UI widget factory) instead of the repository's browser JS runner, which needs a full `npm install` of the Magento grunt toolchain. The spec file is written in the repository's AMD format and is picked up by its runner (`tests/app/code/**/frontend/**/*.test.js`). Run it there and in a real browser in CI or by an operator.
+
+| # | Scenario | Result | Evidence |
+|---|---|---|---|
+| 3 | Manual navigation | Verified in jsdom | 16 specs, 0 failures. Right moves one slide, left moves back one; all six products are reached within three presses of right (window of three); wrap-around works in both directions with three slides always in view; 25 rapid presses each way move exactly one slide per press with no blank state. |
+| 4 | Keyboard operation | Partly verified | Prev and next are real `<button type="button">` elements with translatable accessible names, so Enter and Space activate them natively; clones and out-of-view slides are `aria-hidden` with their links removed from the tab order. Focus ring styling is in the compiled LESS. Not exercised with a physical keyboard. |
+| 10 | Few products | Verified in jsdom | One to three products: buttons stay hidden, no clones, widget not activated. Four products: buttons appear. |
+
+## Automated checks
+
+- Jasmine (jsdom harness): 16 specs, 0 failures.
+- PHP unit tests: 41 tests, 114 assertions, all passing.
+- PHPCS (Magento2, `-n`, php, phtml, js): no errors.
+- Luma LESS with the module LESS compiles; button, active-track and reduced-motion rules are emitted.
