@@ -50,3 +50,24 @@ No browser can reach the storefront from this machine (see Phase 3 notes), so sc
 - PHP unit tests: 41 tests, 114 assertions, all passing.
 - PHPCS (Magento2, `-n`, php, phtml, js): no errors.
 - Luma LESS with the module LESS compiles; button, active-track and reduced-motion rules are emitted.
+
+---
+
+# Quickstart Results: Phase 5 (User Story 3)
+
+Checked in the same jsdom harness as Phase 4 (Jasmine mock clock, stubbed `matchMedia`); no browser or 60-second wall-clock run was possible locally. Re-run scenarios 5 to 8 in a browser in CI or by an operator.
+
+| # | Scenario | Result | Evidence |
+|---|---|---|---|
+| 5 | Auto scroll | Verified in jsdom | One slide per 5000 ms, looping past the last slide; custom `interval` honoured; with three or fewer products the timer never starts. |
+| 6 | Pause and resume | Verified in jsdom | Pointer over the section or focus inside it pauses; leaving resumes with a full interval; focus moving between elements inside the section stays paused; hover plus focus stay paused until both are gone. |
+| 7 | Timer restart | Verified in jsdom | Pressing next or previous restarts the full 5000 ms interval. |
+| 8 | Reduced motion | Verified in jsdom | With `prefers-reduced-motion: reduce` there is no automatic movement and the buttons still work; a change of the preference starts or stops auto scroll; the CSS transition is also disabled under that media query. Not checked with OS-level emulation. |
+
+`aria-live` on the track is `off` while auto scroll runs and `polite` while paused or auto scroll is not allowed (BSC-NFR-008).
+
+## Automated checks
+
+- Jasmine (jsdom harness): 29 specs (16 navigation, 13 auto scroll), 0 failures.
+- PHP unit tests: 41 tests, 114 assertions, all passing.
+- PHPCS (Magento2, `-n`, php, phtml, js): no errors.

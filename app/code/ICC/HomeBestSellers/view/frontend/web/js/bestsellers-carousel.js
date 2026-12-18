@@ -67,6 +67,11 @@ define([
             this.enabled = false;
             this.offset = 0;
             this.settleTimer = null;
+            this.autoTimer = null;
+            this.hovering = false;
+            this.focusing = false;
+            this.reducedMotion = false;
+            this.motionQuery = null;
 
             this._build();
         },
@@ -102,11 +107,13 @@ define([
             this._on(this.$prev, {
                 click: function () {
                     this.prev();
+                    this._restartAutoScroll();
                 }
             });
             this._on(this.$next, {
                 click: function () {
                     this.next();
+                    this._restartAutoScroll();
                 }
             });
             this._on(this.$track, {
@@ -121,6 +128,98 @@ define([
             });
 
             this._render(false);
+            this._initAutoScroll();
+        },
+
+        /**
+         * Wire pause on hover and focus, the reduced-motion preference, and start the timer.
+         *
+         * @private
+         */
+        _initAutoScroll: function () {
+            var self = this;
+
+            this._on(this.element, {
+                mouseenter: function () {
+                    this.hovering = true;
+                    this._restartAutoScroll();
+                },
+                mouseleave: function () {
+                    this.hovering = false;
+                    this._restartAutoScroll();
+                },
+                focusin: function () {
+                    this.focusing = true;
+                    this._restartAutoScroll();
+                },
+                focusout: function (event) {
+                    var next = event.relatedTarget;
+
+                    if (!next || !$.contains(this.element[0], next)) {
+                        this.focusing = false;
+                        this._restartAutoScroll();
+                    }
+                }
+            });
+
+            if (typeof window.matchMedia === 'function') {
+                this.motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+                this.reducedMotion = this.motionQuery.matches;
+                this.motionListener = function (event) {
+                    self.reducedMotion = event.matches;
+                    self._restartAutoScroll();
+                };
+                this.motionQuery.addEventListener('change', this.motionListener);
+            }
+
+            this._restartAutoScroll();
+        },
+
+        /**
+         * Whether the carousel may advance on its own right now.
+         *
+         * @return {Boolean}
+         * @private
+         */
+        _canAutoScroll: function () {
+            return this.enabled && this.options.interval > 0 && !this.reducedMotion &&
+                !this.hovering && !this.focusing;
+        },
+
+        /**
+         * Re-arm the single timeout with a full interval, or leave it cleared when paused or disabled.
+         *
+         * @private
+         */
+        _restartAutoScroll: function () {
+            this._clearAutoScroll();
+
+            if (this._canAutoScroll()) {
+                this.autoTimer = this._delay(this._autoAdvance, this.options.interval);
+            }
+
+            this.$track.attr('aria-live', this._canAutoScroll() ? 'off' : 'polite');
+        },
+
+        /**
+         * Advance one slide and schedule the next advance.
+         *
+         * @private
+         */
+        _autoAdvance: function () {
+            this.autoTimer = null;
+            this.next();
+            this._restartAutoScroll();
+        },
+
+        /**
+         * @private
+         */
+        _clearAutoScroll: function () {
+            if (this.autoTimer) {
+                clearTimeout(this.autoTimer);
+                this.autoTimer = null;
+            }
         },
 
         /**
@@ -352,6 +451,14 @@ define([
          */
         _destroy: function () {
             this._clearSettle();
+            this._clearAutoScroll();
+
+            if (this.motionQuery) {
+                this.motionQuery.removeEventListener('change', this.motionListener);
+                this.motionQuery = null;
+            }
+
+            this.$track.removeAttr('aria-live');
             this.$track.children('.' + CLONE_CLASS).remove();
             this.$track.css('transform', '');
             this.$slides.removeAttr('aria-hidden');
