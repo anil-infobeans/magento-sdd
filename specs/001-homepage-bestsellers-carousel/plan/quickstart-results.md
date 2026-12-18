@@ -71,3 +71,20 @@ Checked in the same jsdom harness as Phase 4 (Jasmine mock clock, stubbed `match
 - Jasmine (jsdom harness): 29 specs (16 navigation, 13 auto scroll), 0 failures.
 - PHP unit tests: 41 tests, 114 assertions, all passing.
 - PHPCS (Magento2, `-n`, php, phtml, js): no errors.
+
+---
+
+# Quickstart Results: Phase 6 (User Story 4)
+
+Checked in the jsdom harness with a stubbed `matchMedia` that simulates the viewport width; no device emulation or touch device was available locally. Re-run scenarios 9 and 10 with browser device emulation and a real touch device in CI or by an operator.
+
+| # | Scenario | Result | Evidence |
+|---|---|---|---|
+| 9 | Responsive | Verified in jsdom | Visible count is 3 at 1024 px and wider, 2 from 640 to 1023 px, and 1 below 640 px. A viewport change recomputes the count through media query listeners (no resize polling), keeps the current product, and keeps one wrap-around set of clones. Buttons keep working after a change. The server fallback layout uses the same breakpoints (`@screen__s`, `@screen__l`) and the widget sets `--icc-bestsellers-visible` so slide width always matches the logic. Both buttons are 44 x 44 px. |
+| 10 | Few products | Verified in jsdom | With three products the buttons, clones and auto scroll are absent at 1200 px and appear at 800 px (two visible); they disappear again when the width grows. Two products show buttons at phone width and none at tablet width. |
+
+## Automated checks
+
+- Jasmine (jsdom harness): 44 specs (16 navigation, 13 auto scroll, 15 responsive), 0 failures.
+- Luma LESS with the module LESS compiles; the active-slide rule compiles to `calc((100% - (var(--icc-bestsellers-visible, 3) - 1) * 20px) / var(--icc-bestsellers-visible, 3))`.
+- PHP unit tests: 41 tests, 114 assertions, all passing.

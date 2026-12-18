@@ -66,7 +66,18 @@ define([
                 }
             };
 
-        window.matchMedia = jasmine.createSpy('matchMedia').and.returnValue(mql);
+        window.matchMedia = jasmine.createSpy('matchMedia').and.callFake(function (query) {
+            if (query.indexOf('min-width') !== -1) {
+                // Desktop viewport: every breakpoint matches, so three slides are visible.
+                return {
+                    matches: true,
+                    addEventListener: function () {},
+                    removeEventListener: function () {}
+                };
+            }
+
+            return mql;
+        });
 
         return {
             /**

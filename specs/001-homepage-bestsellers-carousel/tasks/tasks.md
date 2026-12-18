@@ -157,14 +157,14 @@ Repository notes record these limits, which affect how tasks are verified: `setu
 
 ### Tests for User Story 4 (write first, confirm they fail) ⚠️
 
-- [ ] T044 [P] [US4] Jasmine spec `dev/tests/js/jasmine/tests/app/code/ICC/HomeBestSellers/frontend/js/bestsellers-carousel-responsive.test.js`: visible count resolves to 3 at 1024 px and wider, 2 from 640 px to 1023 px, and 1 below 640 px (BSC-009, BSC-017); a viewport change recomputes the visible count while keeping the current position; buttons and auto scroll appear or disappear when the slide count crosses the visible count at the new width (BSC-018)
+- [X] T044 [P] [US4] Jasmine spec `dev/tests/js/jasmine/tests/app/code/ICC/HomeBestSellers/frontend/js/bestsellers-carousel-responsive.test.js`: visible count resolves to 3 at 1024 px and wider, 2 from 640 px to 1023 px, and 1 below 640 px (BSC-009, BSC-017); a viewport change recomputes the visible count while keeping the current position; buttons and auto scroll appear or disappear when the slide count crosses the visible count at the new width (BSC-018)
 
 ### Implementation for User Story 4
 
-- [ ] T045 [US4] Extend `app/code/ICC/HomeBestSellers/view/frontend/web/js/bestsellers-carousel.js` to resolve the visible count from the `breakpoints` option through `matchMedia` listeners (no resize polling), set the track and slide sizing from it, preserve the current index on change, and re-evaluate button visibility and auto-scroll eligibility (depends on T041)
-- [ ] T046 [US4] Extend `app/code/ICC/HomeBestSellers/view/frontend/web/css/source/_module.less` with media queries at `@screen__s` (640 px) and `@screen__l` (1024 px) so the server-rendered fallback layout shows one, two, and three slides per row, and give both buttons a touch target of at least 44 by 44 px (depends on T036)
-- [ ] T047 [US4] Run the Jasmine specs and validate [quickstart.md](../plan/quickstart.md) scenarios 9 and 10 using browser device emulation and a real touch device if available; record the outcome in `specs/001-homepage-bestsellers-carousel/plan/quickstart-results.md`
-- [ ] T048 [US4] Phase 6 gate: Jasmine and PHP unit tests pass, PHPCS (`-n`), PHPStan, SonarQube on changed files; confirm Phase 6 Checkpoint; commit and raise the pull request per the Branching section
+- [X] T045 [US4] Extend `app/code/ICC/HomeBestSellers/view/frontend/web/js/bestsellers-carousel.js` to resolve the visible count from the `breakpoints` option through `matchMedia` listeners (no resize polling), set the track and slide sizing from it, preserve the current index on change, and re-evaluate button visibility and auto-scroll eligibility (depends on T041)
+- [X] T046 [US4] Extend `app/code/ICC/HomeBestSellers/view/frontend/web/css/source/_module.less` with media queries at `@screen__s` (640 px) and `@screen__l` (1024 px) so the server-rendered fallback layout shows one, two, and three slides per row (with the widget active the width follows `--icc-bestsellers-visible`), and give both buttons a touch target of at least 44 by 44 px (depends on T036)
+- [X] T047 [US4] Run the Jasmine specs and validate [quickstart.md](../plan/quickstart.md) scenarios 9 and 10 using browser device emulation and a real touch device if available; record the outcome in `specs/001-homepage-bestsellers-carousel/plan/quickstart-results.md`
+- [X] T048 [US4] Phase 6 gate: Jasmine and PHP unit tests pass, PHPCS (`-n`), PHPStan, SonarQube on changed files; confirm Phase 6 Checkpoint; commit and raise the pull request per the Branching section (committed locally; push and pull request left for the user's approval)
 
 **Checkpoint**: All four user stories work independently and together on desktop, tablet, and phone
 

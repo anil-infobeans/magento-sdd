@@ -20,6 +20,7 @@ define([
     var CLONE_CLASS = 'icc-bestsellers__slide--clone',
         ACTIVE_CLASS = 'icc-bestsellers--active',
         SNAP_CLASS = 'icc-bestsellers__track--snap',
+        VISIBLE_PROPERTY = '--icc-bestsellers-visible',
         TABINDEX_KEY = 'iccTabindex';
 
     /**
@@ -63,7 +64,7 @@ define([
             this.$next = this.element.find(selectors.next);
             this.$slides = this.$track.children(selectors.slide);
             this.total = this.$slides.length;
-            this.visible = this._visibleCount();
+            this.visible = 0;
             this.enabled = false;
             this.offset = 0;
             this.settleTimer = null;
@@ -72,38 +73,94 @@ define([
             this.focusing = false;
             this.reducedMotion = false;
             this.motionQuery = null;
+            this.viewportQueries = [];
 
-            this._build();
+            this._bindEvents();
+            this._watchMotionPreference();
+            this._watchViewport();
+            this._layout(this._visibleCount(), 0);
         },
 
         /**
-         * Number of slides visible at once.
+         * Resolve the visible count from the breakpoints option: the largest `min-width` that matches wins.
+         * Without `matchMedia` the widest layout is used.
          *
          * @return {Number}
          * @private
          */
         _visibleCount: function () {
-            return 3;
+            var matched = null;
+
+            if (!this.viewportQueries.length) {
+                return this.options.breakpoints[this._breakpointWidths()[0]];
+            }
+
+            this.viewportQueries.forEach(function (entry) {
+                if (matched === null && entry.query.matches) {
+                    matched = entry.visible;
+                }
+            });
+
+            return matched === null ? this.options.breakpoints[this._breakpointWidths().pop()] : matched;
         },
 
         /**
-         * Create the clones, wire the buttons and show the first slides.
+         * Breakpoint widths in px, widest first.
+         *
+         * @return {Number[]}
+         * @private
+         */
+        _breakpointWidths: function () {
+            return Object.keys(this.options.breakpoints).map(Number).sort(function (a, b) {
+                return b - a;
+            });
+        },
+
+        /**
+         * Listen to one `min-width` media query per breakpoint (no resize polling).
          *
          * @private
          */
-        _build: function () {
-            if (this.total <= this.visible) {
-                this.$prev.add(this.$next).prop('hidden', true);
+        _watchViewport: function () {
+            var self = this;
 
+            if (typeof window.matchMedia !== 'function') {
                 return;
             }
 
-            this._addClones();
-            this.enabled = true;
-            this.offset = this.visible;
-            this.element.addClass(ACTIVE_CLASS);
-            this.$prev.add(this.$next).prop('hidden', false);
+            this._breakpointWidths().forEach(function (width) {
+                var entry = {
+                    visible: self.options.breakpoints[width],
+                    query: window.matchMedia('(min-width: ' + width + 'px)'),
+                    listener: function () {
+                        self._onViewportChange();
+                    }
+                };
 
+                entry.query.addEventListener('change', entry.listener);
+                self.viewportQueries.push(entry);
+            });
+        },
+
+        /**
+         * Re-layout with the new visible count, keeping the current product in place.
+         *
+         * @private
+         */
+        _onViewportChange: function () {
+            var visible = this._visibleCount();
+
+            if (visible !== this.visible) {
+                this._layout(visible, this.getIndex());
+            }
+        },
+
+        /**
+         * Wire the buttons, the end of the track movement, resize, and pause on hover and focus.
+         *
+         * @private
+         */
+        _bindEvents: function () {
             this._on(this.$prev, {
                 click: function () {
                     this.prev();
@@ -126,19 +183,6 @@ define([
             this._on(window, {
                 resize: this._render.bind(this, false)
             });
-
-            this._render(false);
-            this._initAutoScroll();
-        },
-
-        /**
-         * Wire pause on hover and focus, the reduced-motion preference, and start the timer.
-         *
-         * @private
-         */
-        _initAutoScroll: function () {
-            var self = this;
-
             this._on(this.element, {
                 mouseenter: function () {
                     this.hovering = true;
@@ -161,18 +205,65 @@ define([
                     }
                 }
             });
+        },
 
-            if (typeof window.matchMedia === 'function') {
-                this.motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-                this.reducedMotion = this.motionQuery.matches;
-                this.motionListener = function (event) {
-                    self.reducedMotion = event.matches;
-                    self._restartAutoScroll();
-                };
-                this.motionQuery.addEventListener('change', this.motionListener);
+        /**
+         * Lay the carousel out for a visible count, starting at the given product.
+         *
+         * With no more slides than visible ones the carousel stays a plain list: no clones, no buttons,
+         * no auto scroll. Otherwise boundary clones are added and the buttons are shown.
+         *
+         * @param {Number} visible
+         * @param {Number} index first visible product (0 based)
+         * @private
+         */
+        _layout: function (visible, index) {
+            this._clearSettle();
+            this.$track.children('.' + CLONE_CLASS).remove();
+            this.visible = visible;
+            this.element[0].style.setProperty(VISIBLE_PROPERTY, String(visible));
+
+            if (this.total <= visible) {
+                this.enabled = false;
+                this.offset = 0;
+                this.element.removeClass(ACTIVE_CLASS);
+                this.$track.css('transform', '');
+                this.$slides.removeAttr('aria-hidden');
+                this._setFocusable(this.$slides, true);
+                this.$prev.add(this.$next).prop('hidden', true);
+                this._restartAutoScroll();
+
+                return;
             }
 
+            this._addClones();
+            this.enabled = true;
+            this.offset = visible + index;
+            this.element.addClass(ACTIVE_CLASS);
+            this.$prev.add(this.$next).prop('hidden', false);
+            this._render(false);
             this._restartAutoScroll();
+        },
+
+        /**
+         * Follow the reduced-motion preference.
+         *
+         * @private
+         */
+        _watchMotionPreference: function () {
+            var self = this;
+
+            if (typeof window.matchMedia !== 'function') {
+                return;
+            }
+
+            this.motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+            this.reducedMotion = this.motionQuery.matches;
+            this.motionListener = function (event) {
+                self.reducedMotion = event.matches;
+                self._restartAutoScroll();
+            };
+            this.motionQuery.addEventListener('change', this.motionListener);
         },
 
         /**
@@ -196,6 +287,12 @@ define([
 
             if (this._canAutoScroll()) {
                 this.autoTimer = this._delay(this._autoAdvance, this.options.interval);
+            }
+
+            if (!this.enabled) {
+                this.$track.removeAttr('aria-live');
+
+                return;
             }
 
             this.$track.attr('aria-live', this._canAutoScroll() ? 'off' : 'polite');
@@ -457,6 +554,12 @@ define([
                 this.motionQuery.removeEventListener('change', this.motionListener);
                 this.motionQuery = null;
             }
+
+            this.viewportQueries.forEach(function (entry) {
+                entry.query.removeEventListener('change', entry.listener);
+            });
+            this.viewportQueries = [];
+            this.element[0].style.removeProperty(VISIBLE_PROPERTY);
 
             this.$track.removeAttr('aria-live');
             this.$track.children('.' + CLONE_CLASS).remove();

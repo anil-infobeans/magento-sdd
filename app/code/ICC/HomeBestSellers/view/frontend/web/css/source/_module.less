@@ -140,6 +140,12 @@
             }
         }
 
+        // With the widget active the visible count comes from the widget (--icc-bestsellers-visible) so
+        // the layout always matches the carousel logic; the media queries below are the no-JavaScript fallback.
+        &--active &__slide {
+            flex-basis: ~'calc((100% - (var(--icc-bestsellers-visible, 3) - 1) * @{indent__base}) / var(--icc-bestsellers-visible, 3))';
+        }
+
         &__slide a:focus-visible {
             outline: 2px solid @link__color;
             outline-offset: 2px;
