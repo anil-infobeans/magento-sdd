@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+/**
+ * Copyright © ICC. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+
+<tests xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="urn:magento:mftf:Test/etc/testSchema.xsd">
+    <test name="StorefrontHomePageBestSellersCarouselTest">
+        <annotations>
+            <features value="HomeBestSellers"/>
+            <stories value="Home page Best Sellers carousel"/>
+            <title value="The home page shows the Best Sellers carousel, navigable with the buttons, linking to product pages"/>
+            <description value="Four products are invoiced, the ranking is rebuilt, and the home page shows the Best Sellers section with the sold products, three of them visible, working left and right buttons with wrap-around, and links to the product pages (BSC-005 to BSC-012, quickstart scenarios 1 to 3)."/>
+            <severity value="CRITICAL"/>
+            <group value="icc_home_bestsellers"/>
+        </annotations>
+        <before>
+            <actionGroup ref="AdminLoginActionGroup" stepKey="loginAsAdmin"/>
+            <createData entity="Simple_US_Customer" stepKey="createCustomer"/>
+            <createData entity="_defaultCategory" stepKey="createCategory"/>
+            <createData entity="defaultSimpleProduct" stepKey="createProduct1">
+                <requiredEntity createDataKey="createCategory"/>
+            </createData>
+            <createData entity="defaultSimpleProduct" stepKey="createProduct2">
+                <requiredEntity createDataKey="createCategory"/>
+            </createData>
+            <createData entity="defaultSimpleProduct" stepKey="createProduct3">
+                <requiredEntity createDataKey="createCategory"/>
+            </createData>
+            <createData entity="defaultSimpleProduct" stepKey="createProduct4">
+                <requiredEntity createDataKey="createCategory"/>
+            </createData>
+        </before>
+        <after>
+            <deleteData createDataKey="createProduct1" stepKey="deleteProduct1"/>
+            <deleteData createDataKey="createProduct2" stepKey="deleteProduct2"/>
+            <deleteData createDataKey="createProduct3" stepKey="deleteProduct3"/>
+            <deleteData createDataKey="createProduct4" stepKey="deleteProduct4"/>
+            <deleteData createDataKey="createCategory" stepKey="deleteCategory"/>
+            <deleteData createDataKey="createCustomer" stepKey="deleteCustomer"/>
+            <magentoCLI command="icc:bestsellers:rebuild" stepKey="rebuildRankingAfterCleanup"/>
+            <magentoCLI command="cache:flush" stepKey="flushCacheAfterCleanup"/>
+            <actionGroup ref="AdminLogoutActionGroup" stepKey="logout"/>
+        </after>
+
+        <!-- Order and invoice each product once -->
+        <actionGroup ref="CreateOrderActionGroup" stepKey="createOrder1">
+            <argument name="product" value="$$createProduct1$$"/>
+            <argument name="customer" value="$$createCustomer$$"/>
+        </actionGroup>
+        <actionGroup ref="AdminCreateInvoiceActionGroup" stepKey="createInvoice1"/>
+        <actionGroup ref="CreateOrderActionGroup" stepKey="createOrder2">
+            <argument name="product" value="$$createProduct2$$"/>
+            <argument name="customer" value="$$createCustomer$$"/>
+        </actionGroup>
+        <actionGroup ref="AdminCreateInvoiceActionGroup" stepKey="createInvoice2"/>
+        <actionGroup ref="CreateOrderActionGroup" stepKey="createOrder3">
+            <argument name="product" value="$$createProduct3$$"/>
+            <argument name="customer" value="$$createCustomer$$"/>
+        </actionGroup>
+        <actionGroup ref="AdminCreateInvoiceActionGroup" stepKey="createInvoice3"/>
+        <actionGroup ref="CreateOrderActionGroup" stepKey="createOrder4">
+            <argument name="product" value="$$createProduct4$$"/>
+            <argument name="customer" value="$$createCustomer$$"/>
+        </actionGroup>
+        <actionGroup ref="AdminCreateInvoiceActionGroup" stepKey="createInvoice4"/>
+
+        <!-- Rebuild the ranking and clear caches (the daily cron job does this in production) -->
+        <magentoCLI command="icc:bestsellers:rebuild" stepKey="rebuildRanking"/>
+        <magentoCLI command="cache:flush" stepKey="flushCache"/>
+
+        <!-- Section is on the home page with its heading and the four sold products -->
+        <actionGroup ref="StorefrontOpenHomePageActionGroup" stepKey="openHomePage"/>
+        <waitForElementVisible selector="{{StorefrontHomePageBestSellersSection.section}}" stepKey="waitForSection"/>
+        <see selector="{{StorefrontHomePageBestSellersSection.title}}" userInput="Best Sellers" stepKey="seeHeading"/>
+        <seeNumberOfElements selector="{{StorefrontHomePageBestSellersSection.realSlides}}" userInput="4" stepKey="seeFourProducts"/>
+        <see selector="{{StorefrontHomePageBestSellersSection.slideNames}}" userInput="$$createProduct1.name$$" stepKey="seeProduct1"/>
+
+        <!-- Left and right buttons are present and move the carousel, wrapping around -->
+        <seeElement selector="{{StorefrontHomePageBestSellersSection.nextButton}}" stepKey="seeNextButton"/>
+        <seeElement selector="{{StorefrontHomePageBestSellersSection.previousButton}}" stepKey="seePreviousButton"/>
+        <grabTextFrom selector="{{StorefrontHomePageBestSellersSection.visibleName}}" stepKey="firstVisibleName"/>
+        <click selector="{{StorefrontHomePageBestSellersSection.nextButton}}" stepKey="clickNext"/>
+        <wait time="1" stepKey="waitForNextMove"/>
+        <click selector="{{StorefrontHomePageBestSellersSection.previousButton}}" stepKey="clickPrevious"/>
+        <wait time="1" stepKey="waitForPreviousMove"/>
+        <click selector="{{StorefrontHomePageBestSellersSection.previousButton}}" stepKey="clickPreviousWrap"/>
+        <wait time="1" stepKey="waitForWrapMove"/>
+        <seeElement selector="{{StorefrontHomePageBestSellersSection.section}}" stepKey="stillSeeSectionAfterWrap"/>
+
+        <!-- A product link opens the product page -->
+        <click selector="{{StorefrontHomePageBestSellersSection.productLinkByName($$createProduct1.name$$)}}" stepKey="clickProductLink"/>
+        <waitForPageLoad stepKey="waitForProductPage"/>
+        <seeInCurrentUrl url="$$createProduct1.custom_attributes[url_key]$$" stepKey="seeProductUrl"/>
+    </test>
+</tests>

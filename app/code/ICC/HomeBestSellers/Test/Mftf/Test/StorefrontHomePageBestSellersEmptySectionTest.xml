@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+/**
+ * Copyright © ICC. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+
+<tests xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="urn:magento:mftf:Test/etc/testSchema.xsd">
+    <test name="StorefrontHomePageBestSellersEmptySectionTest">
+        <annotations>
+            <features value="HomeBestSellers"/>
+            <stories value="Home page Best Sellers carousel"/>
+            <title value="The home page shows no Best Sellers section when nothing has been sold"/>
+            <description value="Precondition: an environment with no invoiced orders (a clean CI install). After a ranking rebuild the home page renders no Best Sellers section, heading or buttons and no error (BSC-019, quickstart scenario 11)."/>
+            <severity value="MAJOR"/>
+            <group value="icc_home_bestsellers"/>
+            <group value="icc_home_bestsellers_empty"/>
+        </annotations>
+        <before>
+            <magentoCLI command="icc:bestsellers:rebuild" stepKey="rebuildRanking"/>
+            <magentoCLI command="cache:flush" stepKey="flushCache"/>
+        </before>
+
+        <actionGroup ref="StorefrontOpenHomePageActionGroup" stepKey="openHomePage"/>
+        <waitForPageLoad stepKey="waitForHomePage"/>
+        <dontSeeElement selector="{{StorefrontHomePageBestSellersSection.section}}" stepKey="dontSeeSection"/>
+        <dontSee userInput="Best Sellers" stepKey="dontSeeHeading"/>
+        <dontSeeElement selector="{{StorefrontHomePageBestSellersSection.nextButton}}" stepKey="dontSeeNextButton"/>
+        <dontSeeElement selector="{{StorefrontHomePageBestSellersSection.previousButton}}" stepKey="dontSeePreviousButton"/>
+    </test>
+</tests>

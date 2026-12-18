@@ -88,3 +88,75 @@ Checked in the jsdom harness with a stubbed `matchMedia` that simulates the view
 - Jasmine (jsdom harness): 44 specs (16 navigation, 13 auto scroll, 15 responsive), 0 failures.
 - Luma LESS with the module LESS compiles; the active-slide rule compiles to `calc((100% - (var(--icc-bestsellers-visible, 3) - 1) * 20px) / var(--icc-bestsellers-visible, 3))`.
 - PHP unit tests: 41 tests, 114 assertions, all passing.
+
+---
+
+# Quickstart Results: Phase 7 (Polish) and Final Pass
+
+## T052 Freshness (BSC-NFR-004)
+
+Finding: the full page cache TTL is 86400 s (built-in cache), above the 1-hour target. Product save and stock reindex already clean the product cache tags that the block publishes. Fix: hourly cron `icc_home_bestsellers_refresh_cache` (`15 * * * *`) cleans the module tag so the page is rebuilt at least hourly; covered by `Test/Unit/Cron/RefreshCacheTest.php`. A live disable-and-wait check needs the cron runner and a browser, so it is left to an operator.
+
+## T053 Performance (SC-005, BSC-NFR-001, BSC-NFR-002)
+
+Page load time before and after cannot be measured here because the storefront is not reachable from this environment. Structural evidence, measured with a database profiler around a warm block render (`/tmp/smoke5.php`):
+
+- 24 queries in total, 0 of them touching `sales_order`, `sales_invoice` or `sales_creditmemo`. The ranking aggregation runs only in the cron and CLI rebuild.
+- The block render took about 17 ms on a warm kernel (rebuilt only on a cache miss; the block is then cached for 3600 s and the page by the full page cache).
+- Layout shift: the section is server-rendered in the initial HTML, and each image is wrapped in Magento's `product-image-container`, which reserves the image box from the image definition, so late-loading images do not move content. Not confirmed with a browser performance trace.
+
+## T054 Accessibility review (BSC-NFR-006 to BSC-NFR-010, SC-004)
+
+| Check | Result |
+|---|---|
+| Region | `section` with `aria-roledescription="carousel"` and `aria-labelledby` pointing at the heading |
+| Slides | Each slide is a labeled group ("n of N"); the image link duplicates the name link, so it is `aria-hidden` with `tabindex="-1"`; clones and off-screen slides are `aria-hidden` and their links leave the tab order |
+| Buttons | Real `<button type="button">` elements with translated names "Previous products" and "Next products"; Enter and Space work natively |
+| Focus | Visible outline in Luma blue (about 5.3:1 against white); buttons 44 x 44 px |
+| Contrast | Arrow glyph and text use the Luma text color (above 12:1 against white) |
+| Live region | `off` during auto scroll, `polite` when paused or when auto scroll is not allowed |
+| Reduced motion | No automatic movement; the transition is disabled |
+| Off-screen slides | Slides outside the visible window are `aria-hidden` and not focusable |
+
+No finding required a change. A screen-reader run (NVDA, VoiceOver) was not possible here and remains an operator step.
+
+## T055 Security review (BSC-NFR-016)
+
+- Template: every output is escaped; the only unescaped values are the Magento-rendered `image_html` and `price_html` fragments.
+- SQL: built through the Magento adapter with bound parameters. The only `Expression` uses are the literals `SUM(item.qty)` and `MAX(doc.created_at)`; no request data reaches a query.
+- Logging: only the store id and the exception, with a generic message.
+- Data access: sales tables are read only; the module writes only `icc_home_bestseller`.
+- Widget: no `html()`, `eval` or string-built markup.
+
+## T056 / T057 Static gates
+
+- PHPCS (Magento2, `-n`, php, phtml, js, xml): no errors.
+- PHPStan (level 5, module `phpstan.neon.dist`): no errors.
+- PHP unit tests: 43 tests, 118 assertions, all passing.
+- Jasmine (jsdom harness): 44 specs, 0 failures.
+- SonarQube for IDE: reports parse errors on valid docblocks, which `php -l`, PHPCS and PHPStan do not confirm; no Blocker, Critical or Security Hotspot finding is backed by a second tool.
+
+## T058 Full quickstart pass
+
+| # | Scenario | Status | Where verified |
+|---|---|---|---|
+| 1 | Section appears and is ordered | Partly verified | CLI render, ranking order, placement in layout (Phase 3); visual check in a browser pending |
+| 2 | Card links | Verified | Rendered markup |
+| 3 | Manual navigation | Verified | jsdom, 16 specs |
+| 4 | Keyboard operation | Partly verified | Native buttons and jsdom; real focus ring pending |
+| 5 | Auto scroll | Verified | jsdom fake timers |
+| 6 | Pause and resume | Verified | jsdom |
+| 7 | Timer restart | Verified | jsdom |
+| 8 | Reduced motion | Verified | jsdom; OS-level emulation pending |
+| 9 | Responsive | Verified | jsdom with a matchMedia stub and compiled LESS; device emulation pending |
+| 10 | Few products | Verified | CLI render and jsdom |
+| 11 | No products | Verified | CLI render with an empty snapshot |
+| 12 | Unavailable product | Covered by tests | Unit tests plus the hourly refresh; live check pending |
+| 13 | Ranking rules | Verified | Integration test logic run against the database in rolled-back transactions (6 of 6) |
+| 14 | No JavaScript | Verified in markup | Slides and links are server-rendered; buttons are `hidden` until the widget starts |
+| 15 | Performance | Structural evidence only | See T053 |
+| 16 | Localization | Partly verified | All strings use `__()`; `i18n/en_US.csv` complete; multi-store view not exercised |
+
+No scenario failed. Items marked pending need a browser, MFTF or the CI integration suite (MFTF tests are in `Test/Mftf/`). Test data used by the rolled-back checks was never committed; the snapshot table holds 2 rows built from real data by the CLI rebuild.
+
+SonarQube for IDE on `bestsellers-carousel.js` (T057): three minor maintainability notes only, all justified. `var self = this` (three places) is the Magento jQuery UI widget convention for timer callbacks; `mod()` is a small pure helper kept inside the AMD factory. No Blocker, Critical or Security Hotspot findings. On the PHP files the tool reports parse errors on valid docblocks (`array{...}` shapes), which `php -l`, PHPCS and PHPStan do not reproduce.

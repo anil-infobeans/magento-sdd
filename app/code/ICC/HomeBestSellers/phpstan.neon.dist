@@ -1,0 +1,18 @@
+parameters:
+    level: 5
+    paths:
+        - Api
+        - Block
+        - Console
+        - Cron
+        - Model
+        - ViewModel
+    excludePaths:
+        - Test/*
+    # The inline `@phpstan-ignore-next-line` in Model/BestSellerProvider.php covers a narrow docblock type in
+    # Magento's stock helper that only some analysis setups report.
+    reportUnmatchedIgnoredErrors: false
+    ignoreErrors:
+        # Generated factories (*Factory) only exist after `bin/magento setup:di:compile`; CI runs that
+        # step before this analysis. Kept as a safety net for local runs where compile has not been executed.
+        - '#(has unknown class|invalid type|Call to method create\(\) on an unknown class) Magento\\Catalog\\Model\\ResourceModel\\Product\\CollectionFactory#'

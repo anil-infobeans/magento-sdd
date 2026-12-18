@@ -10,5 +10,8 @@
         <job name="icc_home_bestsellers_rebuild_ranking" instance="ICC\HomeBestSellers\Cron\RebuildRanking" method="execute">
             <schedule>30 2 * * *</schedule>
         </job>
+        <job name="icc_home_bestsellers_refresh_cache" instance="ICC\HomeBestSellers\Cron\RefreshCache" method="execute">
+            <schedule>15 * * * *</schedule>
+        </job>
     </group>
 </config>

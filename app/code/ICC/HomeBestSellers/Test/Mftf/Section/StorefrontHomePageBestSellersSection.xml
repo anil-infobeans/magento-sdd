@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+/**
+ * Copyright © ICC. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+
+<sections xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:noNamespaceSchemaLocation="urn:magento:mftf:Page/etc/SectionObject.xsd">
+    <section name="StorefrontHomePageBestSellersSection">
+        <element name="section" type="block" selector=".icc-bestsellers"/>
+        <element name="title" type="text" selector=".icc-bestsellers .icc-bestsellers__title"/>
+        <element name="realSlides" type="block" selector=".icc-bestsellers .icc-bestsellers__slide:not(.icc-bestsellers__slide--clone)"/>
+        <element name="slideNames" type="text" selector=".icc-bestsellers .icc-bestsellers__slide:not(.icc-bestsellers__slide--clone) .icc-bestsellers__name"/>
+        <element name="visibleName" type="text" selector=".icc-bestsellers .icc-bestsellers__slide:not([aria-hidden='true']) .icc-bestsellers__name"/>
+        <element name="productLinkByName" type="button" selector="//section[contains(@class,'icc-bestsellers')]//li[not(contains(@class,'icc-bestsellers__slide--clone'))]//a[contains(@class,'icc-bestsellers__name')][normalize-space()='{{productName}}']" parameterized="true"/>
+        <element name="previousButton" type="button" selector=".icc-bestsellers .icc-bestsellers__prev"/>
+        <element name="nextButton" type="button" selector=".icc-bestsellers .icc-bestsellers__next"/>
+    </section>
+</sections>

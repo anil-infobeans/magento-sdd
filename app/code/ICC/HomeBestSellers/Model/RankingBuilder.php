@@ -199,9 +199,12 @@ class RankingBuilder
     /**
      * Flush block and page caches that hold the carousel.
      *
+     * Called after every successful rebuild and by the hourly refresh job, so the home page never serves
+     * availability older than one hour even when the full page cache TTL is longer (BSC-NFR-004).
+     *
      * @return void
      */
-    private function cleanCaches(): void
+    public function cleanCaches(): void
     {
         $this->cache->clean([self::CACHE_TAG]);
         $this->eventManager->dispatch('clean_cache_by_tags', ['object' => new RankingCacheIdentity()]);
